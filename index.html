@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROMPT LAB · 提示词效果库</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='10' fill='%230f1b33'/><circle cx='16' cy='16' r='7' fill='%237aa7ff'/></svg>">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/gallery.css">
+<link rel="stylesheet" href="assets/css/sheet.css">
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true"></div>
+
+<!-- 磨砂玻璃顶部栏 -->
+<header class="topbar">
+  <div class="topbar__inner">
+    <a class="brand" href="#top">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <span class="brand__name">PROMPT LAB</span>
+    </a>
+
+    <!-- 两个内容集合：动效效果 / 原生 UI -->
+    <div class="tabs-switch" role="tablist" aria-label="内容分类">
+      <span class="tabs-switch__glider" id="tabs-glider" aria-hidden="true"></span>
+      <button class="tabs-switch__btn" type="button" role="tab" data-collection="effects" aria-selected="true" aria-controls="gallery">
+        动效效果<span class="tabs-switch__count" id="tab-count-effects">0</span>
+      </button>
+      <button class="tabs-switch__btn" type="button" role="tab" data-collection="native" aria-selected="false" aria-controls="gallery" tabindex="-1">
+        原生 UI<span class="tabs-switch__count" id="tab-count-native">0</span>
+      </button>
+    </div>
+
+    <label class="searchbar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <input id="search" type="search" placeholder="搜索效果、标签或提示词" autocomplete="off" aria-label="搜索效果">
+      <kbd>/</kbd>
+    </label>
+  </div>
+
+  <div class="topbar__filters">
+    <div class="tag-marquee" id="tag-marquee">
+      <div class="tag-marquee__viewport">
+        <div class="tag-marquee__track" id="tag-filter" role="group" aria-label="按标签筛选"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="hero__kicker" id="hero-kicker">提示词 × 效果 · 可复现的交互样本</p>
+    <h1 class="hero__title" id="hero-title">把一句话，<br><em>变成能摸到的交互。</em></h1>
+    <p class="hero__lead" id="hero-lead">每个效果都可现场体验：拆开看提示词怎么写的、参数改了会怎样、代码直接复制走。</p>
+
+    <div class="hero__stats">
+      <div class="stat"><strong id="stat-total">0</strong><span id="stat-total-label">效果总数</span></div>
+      <div class="stat"><strong id="stat-tags">0</strong><span id="stat-tags-label">标签</span></div>
+      <div class="stat"><strong id="stat-visible">0</strong><span>当前呈现</span></div>
+    </div>
+  </section>
+
+  <section class="grid" id="gallery" role="tabpanel" aria-live="polite"></section>
+  <p class="empty" id="empty" hidden>没有匹配的效果，换个关键词试试。</p>
+</main>
+
+<footer class="site-footer">
+  <p>新增动效：在 <code>effects/</code> 下新建文件；新增原生条目：在 <code>native/</code> 下新建演示文件 —— 再到 <code>assets/js/manifest.js</code> 或 <code>assets/js/native-manifest.js</code> 注册一条记录，画廊、搜索、详情、代码复制会自动接上。</p>
+  <p class="site-footer__meta">PROMPT LAB · 本地静态站点 · 无构建依赖</p>
+</footer>
+
+<!-- 卡片展开后的详情窗口：由卡片原位共享元素过渡展开，左演示 / 右说明 -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet__scrim" id="sheet-scrim" aria-hidden="true"></div>
+  <div class="sheet__card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <section class="preview-col">
+      <header class="sheet__head">
+        <button class="icon-btn sheet__back" id="sheet-back" type="button" aria-label="返回画廊">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M19 12H5M11 6l-6 6 6 6"></path>
+          </svg>
+        </button>
+        <span class="sheet__index" id="sheet-index">01</span>
+        <div class="sheet__heading-text">
+          <h2 class="sheet__title" id="sheet-title"></h2>
+          <p class="sheet__desc" id="sheet-desc"></p>
+        </div>
+      </header>
+
+      <div class="sheet__stage" id="sheet-stage"></div>
+
+      <footer class="sheet__hint">
+        <span id="sheet-hint">在演示区里移动指针体验</span>
+        <button class="btn btn--text" id="sheet-reset" type="button">重置参数</button>
+      </footer>
+    </section>
+
+    <aside class="sheet__info" id="sheet-info"></aside>
+
+    <!-- 窗口级关闭按钮：固定在窗口右上角，始终可见 -->
+    <button class="icon-btn sheet__close" id="sheet-close" type="button" aria-label="关闭窗口" title="关闭 (Esc)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,480 @@
+/* ============================================================
+   PROMPT LAB · 卡片展开详情窗口（共享元素过渡）
+   ============================================================ */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  padding: clamp(12px, 2.6vh, 28px);
+  pointer-events: none;
+}
+
+.sheet[hidden] { display: none; }
+
+/* 轻遮罩：压暗背景但不抢戏，点击空白处关闭 */
+.sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 22, 36, .34);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s var(--ease-emphasized);
+}
+
+.sheet.is-open .sheet__scrim { opacity: 1; pointer-events: auto; }
+
+/* 详情窗口：尺寸收在 1240×840 以内居中浮起，开场由被点击卡片的位置与尺寸放大而来 */
+.sheet__card {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, .76fr);
+  width: min(1240px, 100%);
+  height: min(840px, 100%);
+  border-radius: var(--shape-xl);
+  background: var(--md-surface-container-low);
+  border: 1px solid rgba(194, 199, 211, .75);
+  box-shadow:
+    0 36px 90px -42px rgba(10, 22, 48, .55),
+    0 10px 28px -18px rgba(10, 22, 48, .28);
+  overflow: hidden;
+  opacity: 0;
+  transform-origin: top left;
+  transition:
+    opacity .26s var(--ease-emphasized),
+    transform .52s var(--ease-emphasized),
+    border-radius .52s var(--ease-emphasized);
+  will-change: transform, opacity;
+}
+
+.sheet.is-open .sheet__card { opacity: 1; transform: none; }
+
+/* 变形期间内部内容隐藏，结束后错峰淡入，避免文字被非等比缩放拉歪 */
+.sheet__card > * { opacity: 1; }
+
+.sheet__card.is-morphing > *,
+.sheet__card.is-closing > * { opacity: 0; }
+
+.sheet__card.is-closing > * { transition: opacity .16s linear; }
+
+.sheet__card:not(.is-morphing):not(.is-closing) > * {
+  transition: opacity .34s var(--ease-emphasized) .16s;
+}
+
+/* 共享元素幽灵：卡片里的编号 / 标题 / 演示区克隆体，飞向详情页对应位置后淡出 */
+.sheet__ghost {
+  position: fixed;
+  z-index: 2;
+  margin: 0;
+  pointer-events: none;
+  transform-origin: top left;
+  will-change: transform, opacity;
+}
+
+.sheet__ghost--title {
+  width: max-content;
+  white-space: nowrap;
+}
+
+/* ---------- 左侧：演示 ---------- */
+.preview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 24px 30px;
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding-right: 44px;   /* 给窗口右上角的关闭按钮让位 */
+}
+
+.sheet__back {
+  flex: none;
+  margin-left: -10px;
+}
+
+.sheet__back:focus-visible,
+.sheet__close:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+/* 右上角关闭按钮：固定在窗口角落，鼠标悬停/聚焦高亮 */
+.sheet__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+  box-shadow: 0 2px 8px -4px rgba(10, 22, 48, .35);
+}
+
+.sheet__close:hover {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+}
+
+.sheet__close svg { width: 18px; height: 18px; }
+
+.sheet__index {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: var(--shape-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .08em;
+}
+
+.sheet__heading-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.sheet__title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet__desc {
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--md-surface-container);
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+}
+
+.sheet__stage > * { width: 100%; height: 100%; }
+
+.sheet__hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+  color: var(--md-on-surface-variant);
+  font-size: 12.5px;
+}
+
+/* ---------- 右侧：说明 ---------- */
+.sheet__info {
+  display: grid;
+  align-content: start;
+  gap: 26px;
+  min-width: 0;
+  padding: 28px 32px 56px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--md-surface-container);
+  border-left: 1px solid var(--md-outline-variant);
+}
+
+/* 第一条分区标题的横线在关闭按钮之前收住 */
+.sheet__info > .sec:first-child .sec__title { margin-right: 46px; }
+
+.sec { display: grid; gap: 12px; min-width: 0; }
+
+.sec__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  color: var(--md-primary);
+}
+
+.sec__title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--md-outline-variant);
+}
+
+/* 提示词块 */
+.prompt {
+  position: relative;
+  padding: 16px 16px 52px;
+  border-radius: var(--shape-l);
+  background: var(--md-surface-container-lowest);
+}
+
+.prompt__text {
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--md-on-surface);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.prompt .btn { position: absolute; right: 12px; bottom: 12px; }
+
+/* 原生条目：能力标签 + 支持度徽标 + 使用场景 */
+.native-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.native-tag {
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: var(--md-surface-container-lowest);
+  border: 1px solid var(--md-outline-variant);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--md-on-surface);
+  word-break: break-word;
+}
+
+.native-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--shape-full);
+  background: #e3f4ea;
+  color: #146c43;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.native-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.native-badge[data-level="modern"] { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.native-badge[data-level="new"] { background: #fff1d6; color: #8a5300; }
+
+.native-uses { display: grid; gap: 8px; }
+
+.native-uses li {
+  position: relative;
+  padding-left: 17px;
+  font-size: 12.5px;
+  line-height: 1.78;
+  color: var(--md-on-surface-variant);
+}
+
+.native-uses li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: .74em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--md-tertiary);
+}
+
+/* 拆解 */
+.breakdown { display: grid; gap: 8px; }
+
+.breakdown li {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: var(--shape-m);
+  background: var(--md-surface-container-lowest);
+}
+
+.bd__k { font-size: 12.5px; font-weight: 500; line-height: 1.6; color: var(--md-on-surface); }
+
+.bd__v { font-size: 12px; line-height: 1.65; color: var(--md-on-surface-variant); }
+
+.bd__v::before { content: "↳ "; color: var(--md-tertiary); }
+
+/* 参数（M3 滑杆） */
+.params { display: grid; gap: 18px; }
+
+.param {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: center;
+}
+
+.param__label { font-size: 12.5px; color: var(--md-on-surface-variant); }
+
+.param__val {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--md-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.param input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 24px;
+  margin: 6px 0 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.param input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg,
+    var(--md-primary) var(--fill, 50%),
+    var(--md-surface-container-highest) var(--fill, 50%));
+}
+
+.param input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 4px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 2px;
+  background: var(--md-primary);
+  transition: height .2s, margin-top .2s;
+}
+
+.param input[type="range"]:active::-webkit-slider-thumb { height: 26px; margin-top: -11px; }
+
+.param input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--md-surface-container-highest);
+}
+
+.param input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--md-primary);
+}
+
+.param input[type="range"]::-moz-range-thumb {
+  width: 4px;
+  height: 20px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--md-primary);
+}
+
+/* 代码 / 分段按钮 */
+.tabs {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--shape-full);
+  background: var(--md-surface-container-high);
+  justify-self: start;
+}
+
+.tab {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: var(--shape-full);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  color: var(--md-on-surface-variant);
+  transition: background .2s, color .2s;
+}
+
+.tab:hover { color: var(--md-on-surface); }
+
+.tab[aria-selected="true"] {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.code-wrap { position: relative; min-width: 0; }
+
+.code {
+  margin: 0;
+  max-height: 330px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  padding: 16px;
+  border-radius: var(--shape-l);
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container-lowest);
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--md-on-surface-variant);
+  white-space: pre;
+  tab-size: 2;
+}
+
+.code-wrap .btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  height: 32px;
+  padding: 0 14px;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 880px) {
+  .sheet { padding: 10px; }
+
+  .sheet__card {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 44vh) minmax(0, 1fr);
+    border-radius: 22px;
+  }
+
+  .preview-col { padding: 14px 16px; }
+  .sheet__info { border-left: 0; border-top: 1px solid var(--md-outline-variant); padding: 20px 18px 48px; }
+  .code { max-height: 240px; }
+}
+
+/* ---------- 减弱动态效果：直接显示 / 隐藏，不做变形与淡入 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sheet__card,
+  .sheet__card > *,
+  .sheet__card.is-closing > *,
+  .sheet__card:not(.is-morphing):not(.is-closing) > * {
+    transition: none !important;
+  }
+}
